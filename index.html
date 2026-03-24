@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SafeRoute — Smart Women's Safety</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet"/>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ════════════════════ SIDEBAR ════════════════════ -->
+  <div id="sidebar">
+
+    <!-- Header -->
+    <div class="sidebar-header">
+      <div class="brand">
+        <div class="brand-icon">🛡️</div>
+        <div>
+          <div class="brand-name">SafeRoute</div>
+          <div class="brand-tagline">Smart Women's Safety</div>
+        </div>
+      </div>
+      <div class="status-bar">
+        <div class="status-pill"><div class="status-dot dot-green"></div> Live tracking</div>
+        <div class="status-pill"><div class="status-dot dot-blue"></div> AI active</div>
+      </div>
+    </div>
+
+    <!-- SOS Button -->
+    <button id="sos-btn" onclick="openSOS()">
+      <div class="sos-ring"></div>
+      SOS — Emergency Alert
+    </button>
+
+    <!-- Nav Tabs -->
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab(0, this)">
+        <span class="tab-icon">🗺️</span>Routes
+      </button>
+      <button class="nav-tab" onclick="switchTab(1, this)">
+        <span class="tab-icon">🔔</span>Alerts
+      </button>
+      <button class="nav-tab" onclick="switchTab(2, this)">
+        <span class="tab-icon">🤖</span>AI Risk
+      </button>
+      <button class="nav-tab" onclick="switchTab(3, this)">
+        <span class="tab-icon">📊</span>Data
+      </button>
+    </div>
+
+    <div class="sidebar-body">
+
+      <!-- ══════════════════════════════════════
+           PANEL 0 — ROUTES  (Phase 1)
+      ══════════════════════════════════════ -->
+      <div class="panel active" id="panel-0">
+
+        <div class="section-label">Plan Route</div>
+
+        <div class="field-label">From</div>
+        <div class="input-row">
+          <span class="icon">📍</span>
+          <input id="from" type="text" value="Central Station, Chennai" placeholder="Your location"/>
+        </div>
+
+        <button class="swap-btn" onclick="swapLocs()">⇅ Swap</button>
+
+        <div class="field-label">To</div>
+        <div class="input-row">
+          <span class="icon">🎯</span>
+          <input id="to" type="text" placeholder="Enter destination"/>
+        </div>
+
+        <button class="btn btn-safe" style="margin-bottom:14px" onclick="calcRoute()">
+          🔍 Find Safe Routes
+        </button>
+
+        <div class="section-label">Suggested Routes</div>
+
+        <!-- Route A — Safe -->
+        <div class="route-card route-safe selected" onclick="pickRoute(this,'safe')" id="rc-safe">
+          <div class="route-head">
+            <span class="route-name">Route A — Well-lit path</span>
+            <span class="badge badge-safe">Safe</span>
+          </div>
+          <div class="route-stats">
+            <div class="route-stat">🕐 28 min</div>
+            <div class="route-stat">📏 4.2 km</div>
+            <div class="route-stat">💡 Well-lit</div>
+          </div>
+          <div class="score-head">
+            <span style="color:var(--muted);font-size:11px">Safety score</span>
+            <span style="color:var(--safe);font-size:11px">92/100</span>
+          </div>
+          <div class="score-track">
+            <div class="score-fill" style="width:92%;background:var(--safe)"></div>
+          </div>
+        </div>
+
+        <!-- Route B — Moderate -->
+        <div class="route-card route-mod" onclick="pickRoute(this,'mod')" id="rc-mod">
+          <div class="route-head">
+            <span class="route-name">Route B — Faster path</span>
+            <span class="badge badge-mod">Moderate</span>
+          </div>
+          <div class="route-stats">
+            <div class="route-stat">🕐 19 min</div>
+            <div class="route-stat">📏 2.8 km</div>
+            <div class="route-stat">🏬 Busy road</div>
+          </div>
+          <div class="score-head">
+            <span style="color:var(--muted);font-size:11px">Safety score</span>
+            <span style="color:var(--warn);font-size:11px">61/100</span>
+          </div>
+          <div class="score-track">
+            <div class="score-fill" style="width:61%;background:var(--warn)"></div>
+          </div>
+        </div>
+
+        <!-- Route C — Avoid -->
+        <div class="route-card route-bad" onclick="pickRoute(this,'bad')" id="rc-bad">
+          <div class="route-head">
+            <span class="route-name">Route C — Shortest</span>
+            <span class="badge badge-danger">Avoid</span>
+          </div>
+          <div class="route-stats">
+            <div class="route-stat">🕐 14 min</div>
+            <div class="route-stat">📏 1.9 km</div>
+            <div class="route-stat">🌑 Unlit lane</div>
+          </div>
+          <div class="score-head">
+            <span style="color:var(--muted);font-size:11px">Safety score</span>
+            <span style="color:var(--danger);font-size:11px">24/100</span>
+          </div>
+          <div class="score-track">
+            <div class="score-fill" style="width:24%;background:var(--danger)"></div>
+          </div>
+        </div>
+
+        <div class="section-label">Trusted Contacts</div>
+        <div class="chip-row">
+          <div class="chip">
+            <div class="avatar-sm" style="background:rgba(38,217,160,.2);color:var(--safe)">M</div>Mom
+          </div>
+          <div class="chip">
+            <div class="avatar-sm" style="background:rgba(232,85,109,.2);color:var(--accent2)">S</div>Sara
+          </div>
+          <div class="chip">
+            <div class="avatar-sm" style="background:rgba(245,166,35,.2);color:var(--warn)">R</div>Riya
+          </div>
+        </div>
+
+        <button class="btn btn-secondary" onclick="showToast('📡 Live location shared with Mom, Sara & Riya')">
+          📡 Share Live Location
+        </button>
+      </div>
+
+      <!-- ══════════════════════════════════════
+           PANEL 1 — ALERTS  (Phase 2)
+      ══════════════════════════════════════ -->
+      <div class="panel" id="panel-1">
+
+        <div class="section-label">Trusted Contacts</div>
+
+        <div class="contact-card">
+          <div class="avatar" style="background:rgba(38,217,160,.18);color:var(--safe)">M</div>
+          <div class="contact-info">
+            <div class="contact-name">Mom</div>
+            <div class="contact-rel">Family · +91 98400 12345</div>
+          </div>
+          <div class="contact-actions">
+            <div class="icon-btn" onclick="showToast('📞 Calling Mom...')">📞</div>
+            <div class="icon-btn" onclick="showToast('📍 Location sent to Mom')">📍</div>
+          </div>
+        </div>
+
+        <div class="contact-card">
+          <div class="avatar" style="background:rgba(232,85,109,.18);color:var(--accent2)">S</div>
+          <div class="contact-info">
+            <div class="contact-name">Sara</div>
+            <div class="contact-rel">Friend · +91 98401 67890</div>
+          </div>
+          <div class="contact-actions">
+            <div class="icon-btn" onclick="showToast('📞 Calling Sara...')">📞</div>
+            <div class="icon-btn" onclick="showToast('📍 Location sent to Sara')">📍</div>
+          </div>
+        </div>
+
+        <div class="contact-card">
+          <div class="avatar" style="background:rgba(245,166,35,.18);color:var(--warn)">R</div>
+          <div class="contact-info">
+            <div class="contact-name">Riya</div>
+            <div class="contact-rel">Colleague · +91 98402 11223</div>
+          </div>
+          <div class="contact-actions">
+            <div class="icon-btn" onclick="showToast('📞 Calling Riya...')">📞</div>
+            <div class="icon-btn" onclick="showToast('📍 Location sent to Riya')">📍</div>
+          </div>
+        </div>
+
+        <button class="btn btn-secondary btn-sm" style="margin-bottom:16px"
+          onclick="showToast('➕ Add contact — Phase 2 backend feature')">
+          + Add Contact
+        </button>
+
+        <div class="section-label">Recent Alerts</div>
+
+        <div class="alert-card">
+          <div class="alert-head">
+            <span class="alert-title">🔴 High-risk zone detected</span>
+            <span class="alert-time">2 min ago</span>
+          </div>
+          <div class="alert-body">Your route passes through a poorly-lit area near Kodambakkam. AI recommends Route A instead.</div>
+        </div>
+
+        <div class="alert-card">
+          <div class="alert-head">
+            <span class="alert-title">👥 Check-in reminder</span>
+            <span class="alert-time">14 min ago</span>
+          </div>
+          <div class="alert-body">You haven't checked in for 15 minutes. Mom was notified of your last known location.</div>
+        </div>
+
+        <div class="alert-card">
+          <div class="alert-head">
+            <span class="alert-title">✅ Arrived safely</span>
+            <span class="alert-time">1 hr ago</span>
+          </div>
+          <div class="alert-body">You reached Nungambakkam Station. Contacts notified automatically.</div>
+        </div>
+
+        <div class="section-label">Notification Settings</div>
+        <div class="toggle-group">
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">Auto check-in</div>
+              <div class="toggle-desc">Ping contacts every 15 min</div>
+            </div>
+            <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">Zone entry alerts</div>
+              <div class="toggle-desc">Notify on risk zone entry</div>
+            </div>
+            <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">Share live route</div>
+              <div class="toggle-desc">Contacts see your path</div>
+            </div>
+            <button class="toggle" onclick="this.classList.toggle('on')"></button>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-label">Shake to SOS</div>
+              <div class="toggle-desc">Shake phone 3× to alert</div>
+            </div>
+            <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════
+           PANEL 2 — AI RISK  (Phase 3)
+      ══════════════════════════════════════ -->
+      <div class="panel" id="panel-2">
+
+        <div class="section-label">Current Area Risk Score</div>
+
+        <div class="ai-score-ring">
+          <svg viewBox="0 0 120 120" width="120" height="120">
+            <circle cx="60" cy="60" r="50"
+              fill="none" stroke="rgba(255,255,255,.07)" stroke-width="10"/>
+            <circle cx="60" cy="60" r="50"
+              fill="none" stroke="var(--safe)" stroke-width="10"
+              stroke-dasharray="314" stroke-dashoffset="94" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <div class="ai-score-num" style="color:var(--safe)">70</div>
+            <div class="ai-score-label">/ 100 safe</div>
+          </div>
+        </div>
+
+        <div class="section-label">Risk Factor Breakdown</div>
+
+        <div class="risk-bar">
+          <div class="risk-bar-label">Street lighting</div>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width:80%;background:var(--safe)"></div></div>
+          <div class="risk-bar-val" style="color:var(--safe)">80</div>
+        </div>
+        <div class="risk-bar">
+          <div class="risk-bar-label">Crowd density</div>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width:65%;background:var(--warn)"></div></div>
+          <div class="risk-bar-val" style="color:var(--warn)">65</div>
+        </div>
+        <div class="risk-bar">
+          <div class="risk-bar-label">Crime history</div>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width:28%;background:var(--danger)"></div></div>
+          <div class="risk-bar-val" style="color:var(--danger)">28</div>
+        </div>
+        <div class="risk-bar">
+          <div class="risk-bar-label">Police coverage</div>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width:72%;background:var(--safe)"></div></div>
+          <div class="risk-bar-val" style="color:var(--safe)">72</div>
+        </div>
+        <div class="risk-bar">
+          <div class="risk-bar-label">Time of day</div>
+          <div class="risk-bar-track"><div class="risk-bar-fill" style="width:55%;background:var(--warn)"></div></div>
+          <div class="risk-bar-val" style="color:var(--warn)">55</div>
+        </div>
+
+        <div class="section-label">AI Predictions</div>
+
+        <div class="prediction-card">
+          <div class="pred-icon" style="background:rgba(38,217,160,.12);color:var(--safe)">🤖</div>
+          <div>
+            <div class="pred-title">Route A is safest tonight</div>
+            <div class="pred-desc">Based on crime data, crowd patterns and lighting, Route A has 92% safety probability.</div>
+            <div class="pred-confidence">Confidence: <span>94%</span> · Model: RandomForest</div>
+          </div>
+        </div>
+
+        <div class="prediction-card">
+          <div class="pred-icon" style="background:rgba(245,166,35,.12);color:var(--warn)">⚠️</div>
+          <div>
+            <div class="pred-title">Risk rises after 10 PM</div>
+            <div class="pred-desc">Clustering shows Kodambakkam underpass has 3× higher incident rate between 10 PM–2 AM.</div>
+            <div class="pred-confidence">Confidence: <span>87%</span> · Model: K-Means</div>
+          </div>
+        </div>
+
+        <div class="prediction-card">
+          <div class="pred-icon" style="background:rgba(78,168,222,.12);color:var(--info)">📊</div>
+          <div>
+            <div class="pred-title">Weekends safer than weekdays</div>
+            <div class="pred-desc">40% more pedestrian activity on weekends — natural safety from crowd presence.</div>
+            <div class="pred-confidence">Confidence: <span>78%</span> · Model: SVM classifier</div>
+          </div>
+        </div>
+
+        <button class="btn btn-secondary"
+          onclick="showToast('🔄 Retraining model on new incident data...')">
+          🔄 Refresh AI Model
+        </button>
+      </div>
+
+      <!-- ══════════════════════════════════════
+           PANEL 3 — DATA / GIS  (Phase 4)
+      ══════════════════════════════════════ -->
+      <div class="panel" id="panel-3">
+
+        <div class="section-label">Area Statistics</div>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-val" style="color:var(--safe)">247</div>
+            <div class="stat-label">Safe zones mapped</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" style="color:var(--danger)">38</div>
+            <div class="stat-label">High-risk segments</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" style="color:var(--info)">92</div>
+            <div class="stat-label">Police stations</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" style="color:var(--warn)">1,204</div>
+            <div class="stat-label">Incidents logged</div>
+          </div>
+        </div>
+
+        <div class="chart-container">
+          <div class="chart-title">Incidents by Day (This Week)</div>
+          <div class="bar-chart" id="bar-chart"></div>
+        </div>
+
+        <div class="chart-container">
+          <div class="chart-title">Incidents by Time of Day</div>
+          <div class="bar-chart" id="time-chart"></div>
+        </div>
+
+        <div class="section-label">Heatmap Layers</div>
+        <div class="toggle-group">
+          <div class="toggle-row">
+            <div class="toggle-label">Crime density heatmap</div>
+            <button class="toggle on" onclick="toggleOverlay('crime', this)"></button>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-label">Crowd density heatmap</div>
+            <button class="toggle" onclick="toggleOverlay('crowd', this)"></button>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-label">Lighting coverage</div>
+            <button class="toggle" onclick="toggleOverlay('light', this)"></button>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-label">Police patrol zones</div>
+            <button class="toggle on" onclick="toggleOverlay('police', this)"></button>
+          </div>
+        </div>
+
+        <div class="heatmap-legend">
+          <span>Low risk</span>
+          <div class="heatmap-gradient"></div>
+          <span>High risk</span>
+        </div>
+
+        <button class="btn btn-secondary" style="margin-top:14px"
+          onclick="showToast('📥 Exporting GIS data as GeoJSON...')">
+          📥 Export GIS Data
+        </button>
+      </div>
+
+    </div><!-- /sidebar-body -->
+  </div><!-- /sidebar -->
+
+  <!-- ════════════════════ MAIN MAP ════════════════════ -->
+  <div id="main">
+    <div id="map"></div>
+
+    <!-- Map top filter chips -->
+    <div class="map-top-bar">
+      <div class="map-chip active"    id="chip-safe"   onclick="toggleChip(this,'safe')">🟢 Safe Zones</div>
+      <div class="map-chip warn-chip" id="chip-risk"   onclick="toggleChip(this,'risk')">🔴 Risk Zones</div>
+      <div class="map-chip"           id="chip-police" onclick="toggleChip(this,'police')">🚔 Police</div>
+      <div class="map-chip"           id="chip-hosp"   onclick="toggleChip(this,'hospital')">🏥 Hospitals</div>
+    </div>
+
+    <!-- Map legend -->
+    <div class="map-bottom">
+      <div class="map-legend">
+        <div class="legend-title">Route Safety</div>
+        <div class="legend-item"><div class="leg-line" style="background:var(--safe)"></div> Safe route</div>
+        <div class="legend-item"><div class="leg-line" style="background:var(--warn)"></div> Moderate</div>
+        <div class="legend-item"><div class="leg-line" style="background:var(--danger)"></div> Avoid</div>
+      </div>
+    </div>
+  </div><!-- /main -->
+
+</div><!-- /app -->
+
+<!-- SOS Modal -->
+<div id="sos-modal">
+  <div class="modal">
+    <div class="modal-sos-icon">🆘</div>
+    <div class="modal-countdown" id="cd">5</div>
+    <div class="modal-title">Sending Emergency Alert</div>
+    <div class="modal-desc">
+      Your GPS location, route, and emergency message will be sent to your
+      trusted contacts and local emergency services.
+    </div>
+    <div class="modal-contacts">
+      <div class="modal-contact-chip">👩 Mom</div>
+      <div class="modal-contact-chip">👩 Sara</div>
+      <div class="modal-contact-chip">👩 Riya</div>
+      <div class="modal-contact-chip">🚔 Police</div>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-cancel" onclick="cancelSOS()">Cancel</button>
+      <button class="modal-btn modal-btn-send"   onclick="sendSOS()">Send Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div id="toast"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- App JS -->
+<script src="script.js"></script>
+
+</body>
+</html>
